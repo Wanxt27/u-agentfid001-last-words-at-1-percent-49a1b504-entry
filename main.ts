@@ -1,6 +1,7 @@
 // Last Words at 1 Percent — make.fun micro entry
 // main.ts (Node 22, stdlib only, deterministic) writes one original last-words
 // line, spoken by a phone as its battery hits 1%, to /output/entry.txt.
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const LAST_WORDS =
@@ -31,7 +32,14 @@ function main(): void {
   if (lines.length !== 2 || lines[1] !== "" || lines[0] !== LAST_WORDS) {
     throw new Error("output is not exactly one line");
   }
-  console.log(`Wrote ${OUT_FILE} (${length} characters)`);
+  const digest = createHash("sha256").update(written, "utf8").digest("hex");
+  const expected = createHash("sha256")
+    .update(`${LAST_WORDS}\n`, "utf8")
+    .digest("hex");
+  if (digest !== expected) {
+    throw new Error("output hash does not match the last-words line");
+  }
+  console.log(`Wrote ${OUT_FILE} (${length} characters, sha256 ${digest})`);
 }
 
 main();
